@@ -98,6 +98,7 @@ void ui_theme_set(uint8_t theme)
 	ui_col.pill_fg = RGB565(255, 255, 255);
 	ui_col.pill_dark_fg = RGB565(0, 0, 0);
 #ifdef RF_DM32_SIMPLE_HOME
+	if (theme == UI_THEME_DARK) {
 	// Shared DM32 palette across all screens; preserve semantic TX/RX/warning colors.
 	ui_col.bg = RGB565(16, 24, 32);
 	ui_col.fg = RGB565(255, 255, 255);
@@ -115,8 +116,10 @@ void ui_theme_set(uint8_t theme)
 	ui_col.strip_bg = ui_col.bg;
 	ui_col.strip_warn = ui_col.warn;
 	ui_col.idle_fg = ui_col.fg;
-	ui_strip_fill = false;
+	if (ui_accent != UI_ACCENT_DEFAULT || ui_strip_fill)
+		accent_apply();
 	return;
+	}
 #endif
 	if (theme == UI_THEME_NIGHT) {
 		// Night: the meanings that were hues become brightness and the word (P5): TX and warnings brightest, RX
@@ -507,7 +510,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 			uint8_t low = s->low_batt_pct ? s->low_batt_pct : 15;
 			bc = s->battery_pct <= low ? swarn : sfg;
 #ifdef RF_DM32_SIMPLE_HOME
-			if (gfx_bpp() != 1 && s->battery_pct > low)
+			if (gfx_bpp() != 1 && ui_theme == UI_THEME_DARK && s->battery_pct > low)
 				bc = ui_col.rx;
 #endif
 			gfx_text(f, rx, ty, pct, bc);
