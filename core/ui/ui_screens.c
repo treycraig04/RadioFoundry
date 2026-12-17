@@ -2769,11 +2769,11 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 			sbuf_t b;
 			sb_init(&b, name, sizeof name);
 			if (s->alias_show && v->dmr.alias[0]) sb_str(&b, v->dmr.alias);
-			else sb_caller(&b, &v->dmr.call);
+			else if (v->dmr.call.src_name[0]) sb_str(&b, v->dmr.call.src_name);
 			sb_init(&b, id, sizeof id);
 			sb_str(&b, "ID: "); sb_u32(&b, v->dmr.call.src, 1);
 			int y = L->strip_h + (room + f->h) / 2 + 2;
-			if (y + L->medium->h + L->small->h <= L->hint_y) {
+			if (name[0] && y + L->medium->h + L->small->h <= L->hint_y) {
 				gfx_text_fit(L->medium, name, w, fit, sizeof fit);
 				gfx_text(L->medium, (w - gfx_text_width(L->medium, fit))/2, y, fit, ui_col.rx);
 				y += L->medium->h;
@@ -2798,7 +2798,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 					gfx_text(sm, w - tw, y, activity, ui_col.fg);
 					y += sm->h + 2;
 				}
-				const char *label = "Receiving";
+				const char *label = "";
 				char source[48];
 #if CONFIG_AIR
 				air_call_t ac;
@@ -2810,7 +2810,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 				}
 #endif
 				gfx_text_fit(sm, label, w, fit, sizeof fit);
-				if (y + sm->h <= L->hint_y)
+				if (fit[0] && y + sm->h <= L->hint_y)
 					gfx_text(sm, (w - gfx_text_width(sm, fit)) / 2, y, fit, ui_col.rx);
 			} else {
 				const char *msg = v->state == RS_TX_DENIED ?
@@ -3438,7 +3438,7 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 					caller[0] = 0;
 				if (strcmp(caller, "Receiving") == 0 || strstr(caller, "TG ")) caller[0] = 0;
 				int yy = y + ph - L->tiny->h;
-				if (id[0] && ph / 2 + f->h + 2 * L->tiny->h <= ph) {
+				if (id[0] && caller[0] && ph / 2 + f->h + 2 * L->tiny->h <= ph) {
 					gfx_text(L->tiny, (w - gfx_text_width(L->tiny, id))/2, yy, id, ui_col.fg);
 					yy -= L->tiny->h;
 				} else if (id[0]) {
