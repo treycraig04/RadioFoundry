@@ -2782,7 +2782,34 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 				gfx_text(L->small, (w - gfx_text_width(L->small, id))/2, y, id, ui_col.fg);
 		} else
 #endif
-		if (v->state != RS_IDLE) draw_activity(v, s);
+		if (v->state != RS_IDLE) {
+			// Custom home owns its geometry; never draw the stock activity region over the channel.
+			int y = L->strip_h + (room + f->h) / 2 + 4;
+			const font_t *sm = L->small;
+			char activity[48];
+			sbuf_t b;
+			sb_init(&b, activity, sizeof activity);
+			if (v->state == RS_RX) {
+				sb_i32(&b, v->rssi_dbm);
+				sb_str(&b, " dBm");
+				int tw = gfx_text_width(sm, activity);
+				if (y + sm->h <= L->hint_y && w > tw + 8) {
+					draw_meter(4, y + sm->h / 4, w - tw - 8, sm->h / 2, v->rssi_dbm);
+					gfx_text(sm, w - tw, y, activity, ui_col.fg);
+					y += sm->h + 2;
+				}
+				if (y + sm->h <= L->hint_y)
+					gfx_text(sm, (w - gfx_text_width(sm, "Receiving")) / 2, y, "Receiving", ui_col.rx);
+			} else {
+				const char *msg = v->state == RS_TX_DENIED ?
+					ui_deny_text(v, v->tx_deny, activity, sizeof activity) :
+					(v->state == RS_TX ? "Transmitting" : "");
+				gfx_text_fit(sm, msg, w, fit, sizeof fit);
+				if (y + sm->h <= L->hint_y)
+					gfx_text(sm, (w - gfx_text_width(sm, fit)) / 2, y, fit,
+						v->state == RS_TX_DENIED ? ui_col.warn : ui_col.tx);
+			}
+		}
 	} else
 #endif
 	if (s->large_text) {
