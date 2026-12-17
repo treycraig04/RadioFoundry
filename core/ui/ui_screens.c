@@ -3246,6 +3246,39 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	int w = gfx_width();
 	gfx_clear(ui_col.bg);
 	ui_draw_top(v, s, NULL, NULL);
+#ifdef RF_DM32_SIMPLE_HOME
+	// Simplified memory-channel standby; keep the original view for calls and VFO operation.
+	if (!s->large_text && !s->entry && v->state == RS_IDLE &&
+	    !s->dual.pane[0].vfo && !s->dual.pane[1].vfo &&
+	    !s->dual.pane[0].rx && !s->dual.pane[1].rx &&
+	    !s->dual.pane[0].busy && !s->dual.pane[1].busy) {
+		int bottom = L->hint_y;
+		if (RFOUNDRY_VOLUME_B && s->volbar_b >= 0 && ui_volume_bars_y() < bottom)
+			bottom = ui_volume_bars_y();
+		int ph = (bottom - L->strip_h) / 2;
+		for (int k = 0; k < 2; k++) {
+			const ui_dual_pane_t *p = &s->dual.pane[k];
+			int y = L->strip_h + k * ph;
+			char fit[48];
+			const char *tag = k ? "B" : "A";
+			bool sel = s->dual.sel == k;
+			gfx_pill(L->small, 2, y + 3, L->small->h, tag,
+				sel ? ui_col.bg : ui_col.fg, sel ? ui_col.fg : ui_col.hint_bg);
+			if (sel)
+				gfx_text(L->small, w - gfx_text_width(L->small, "PTT") - 2, y + 3, "PTT", ui_col.fg);
+			gfx_text_fit(L->medium, p->zone, w, fit, sizeof fit);
+			gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2,
+				y + ph / 3 - L->medium->h / 2, fit, ui_col.fg);
+			const font_t *f = L->large;
+			if (gfx_text_width(f, p->name) > w)
+				f = L->medium;
+			gfx_text_fit(f, p->name, w, fit, sizeof fit);
+			gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
+				y + 2 * ph / 3 - f->h / 2, fit, ui_col.fg);
+		}
+		gfx_hline(0, L->strip_h + ph, w, ui_col.line);
+	} else
+#endif
 	if (s->large_text) {
 		dual_large(v, s);
 	} else {
