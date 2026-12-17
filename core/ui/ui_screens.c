@@ -2798,8 +2798,20 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 					gfx_text(sm, w - tw, y, activity, ui_col.fg);
 					y += sm->h + 2;
 				}
+				const char *label = "Receiving";
+				char source[48];
+#if CONFIG_AIR
+				air_call_t ac;
+				if ((v->ch.mode == RADIO_MODE_P25 || v->ch.mode == RADIO_MODE_NXDN) && air_call(v, &ac)) {
+					sb_init(&b, source, sizeof source);
+					if (ac.enc) sb_str(&b, "ENC ");
+					if (ac.src) { sb_str(&b, "ID: "); sb_u32(&b, ac.src, 1); }
+					if (source[0]) label = source;
+				}
+#endif
+				gfx_text_fit(sm, label, w, fit, sizeof fit);
 				if (y + sm->h <= L->hint_y)
-					gfx_text(sm, (w - gfx_text_width(sm, "Receiving")) / 2, y, "Receiving", ui_col.rx);
+					gfx_text(sm, (w - gfx_text_width(sm, fit)) / 2, y, fit, ui_col.rx);
 			} else {
 				const char *msg = v->state == RS_TX_DENIED ?
 					ui_deny_text(v, v->tx_deny, activity, sizeof activity) :
@@ -3409,6 +3421,22 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 					sb_str(&b, "ID: "); sb_u32(&b, v->dmr.call.src, 1);
 				}
 #endif
+				#if CONFIG_AIR
+				if (s->dual.rx == k && p->mode == v->ch.mode &&
+				    (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN)) {
+					air_call_t ac;
+					caller[0] = 0;
+					if (air_call(v, &ac)) {
+						sbuf_t b;
+						sb_init(&b, caller, sizeof caller);
+						if (ac.enc) sb_str(&b, "ENC ");
+						if (ac.src) { sb_str(&b, "ID: "); sb_u32(&b, ac.src, 1); }
+					}
+				}
+#endif
+				if (p->mode != RADIO_MODE_DMR && p->mode != RADIO_MODE_P25 && p->mode != RADIO_MODE_NXDN)
+					caller[0] = 0;
+				if (strcmp(caller, "Receiving") == 0 || strstr(caller, "TG ")) caller[0] = 0;
 				int yy = y + ph - L->tiny->h;
 				if (id[0] && ph / 2 + f->h + 2 * L->tiny->h <= ph) {
 					gfx_text(L->tiny, (w - gfx_text_width(L->tiny, id))/2, yy, id, ui_col.fg);
@@ -3416,7 +3444,7 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 				} else if (id[0]) {
 					memcpy(caller, id, strlen(id)+1);
 				}
-				gfx_text_fit(L->tiny, caller[0] ? caller : "Receiving", w, fit, sizeof fit);
+				gfx_text_fit(L->tiny, caller, w, fit, sizeof fit);
 				gfx_text(L->tiny, (w - gfx_text_width(L->tiny, fit)) / 2, yy, fit, ui_col.rx);
 			}
 		}
