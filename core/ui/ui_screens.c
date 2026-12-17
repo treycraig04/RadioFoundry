@@ -2736,7 +2736,11 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 #endif
 #if CONFIG_DMR
 	ui_st_dmr_off = s->dmr_off;
-	if (dmr_call_screen(v)) {
+	if (dmr_call_screen(v)
+#ifdef RF_DM32_SIMPLE_HOME
+	    && (v->vfo || s->entry || v->temporary || v->state != RS_RX || v->dmr.call.emergency)
+#endif
+	) {
 		draw_dmr_call(v, s);
 		ui_draw_banner(s);
 		if (s->toast != NULL)
@@ -2759,6 +2763,25 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 		gfx_text_fit(f, form, w, fit, sizeof fit);
 		gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
 			L->strip_h + (room - f->h) / 2, fit, ui_col.fg);
+		#if CONFIG_DMR
+		if (v->state == RS_RX && v->ch.mode == RADIO_MODE_DMR && v->dmr.call.src) {
+			char id[32], name[64];
+			sbuf_t b;
+			sb_init(&b, name, sizeof name);
+			if (s->alias_show && v->dmr.alias[0]) sb_str(&b, v->dmr.alias);
+			else sb_caller(&b, &v->dmr.call);
+			sb_init(&b, id, sizeof id);
+			sb_str(&b, "ID: "); sb_u32(&b, v->dmr.call.src, 1);
+			int y = L->strip_h + (room + f->h) / 2 + 2;
+			if (y + L->medium->h + L->small->h <= L->hint_y) {
+				gfx_text_fit(L->medium, name, w, fit, sizeof fit);
+				gfx_text(L->medium, (w - gfx_text_width(L->medium, fit))/2, y, fit, ui_col.rx);
+				y += L->medium->h;
+			}
+			if (y + L->small->h <= L->hint_y)
+				gfx_text(L->small, (w - gfx_text_width(L->small, id))/2, y, id, ui_col.fg);
+		} else
+#endif
 		if (v->state != RS_IDLE) draw_activity(v, s);
 	} else
 #endif
@@ -3344,8 +3367,30 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 			gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
 				y + ph / 2, fit, tx ? ui_col.tx : p->rx ? ui_col.rx : ui_col.fg);
 			if (p->rx && ph / 2 + f->h + L->tiny->h <= ph) {
-				gfx_text_fit(L->tiny, p->caller[0] ? p->caller : "Receiving", w, fit, sizeof fit);
-				gfx_text(L->tiny, (w - gfx_text_width(L->tiny, fit)) / 2, y + ph - L->tiny->h, fit, ui_col.rx);
+				char caller[64], id[32] = "";
+				bool more;
+				gfx_text_alt(p->caller, 0, caller, sizeof caller, &more);
+				char *tg = strstr(caller, " TG ");
+				if (tg) *tg = 0;
+#if CONFIG_DMR
+				if (s->dual.rx == k && p->mode == RADIO_MODE_DMR && v->dmr.call.src) {
+					sbuf_t b;
+					sb_init(&b, caller, sizeof caller);
+					if (s->alias_show && v->dmr.alias[0]) sb_str(&b, v->dmr.alias);
+					else sb_caller(&b, &v->dmr.call);
+					sb_init(&b, id, sizeof id);
+					sb_str(&b, "ID: "); sb_u32(&b, v->dmr.call.src, 1);
+				}
+#endif
+				int yy = y + ph - L->tiny->h;
+				if (id[0] && ph / 2 + f->h + 2 * L->tiny->h <= ph) {
+					gfx_text(L->tiny, (w - gfx_text_width(L->tiny, id))/2, yy, id, ui_col.fg);
+					yy -= L->tiny->h;
+				} else if (id[0]) {
+					memcpy(caller, id, strlen(id)+1);
+				}
+				gfx_text_fit(L->tiny, caller[0] ? caller : "Receiving", w, fit, sizeof fit);
+				gfx_text(L->tiny, (w - gfx_text_width(L->tiny, fit)) / 2, yy, fit, ui_col.rx);
 			}
 		}
 		gfx_hline(0, L->strip_h + ph, w, ui_col.line);
