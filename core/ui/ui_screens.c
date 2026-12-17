@@ -3400,12 +3400,14 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 			gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2,
 				y + ph / 3 - L->medium->h / 2, fit, ui_col.fg);
 			const font_t *f = L->large;
-			if (gfx_text_width(f, p->name) > w)
+			if (gfx_text_width(f, p->name) > w || (p->rx && ph / 2 + f->h + L->tiny->h > ph))
 				f = L->medium;
+			if (p->rx && ph / 2 + f->h + L->tiny->h > ph) f = L->small;
+			int name_y = p->rx ? y + ph - L->tiny->h - f->h - 1 : y + ph / 2;
 			gfx_text_fit(f, p->name, w, fit, sizeof fit);
 			gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
-				y + ph / 2, fit, tx ? ui_col.tx : p->rx ? ui_col.rx : ui_col.fg);
-			if (p->rx && ph / 2 + f->h + L->tiny->h <= ph) {
+				name_y, fit, tx ? ui_col.tx : p->rx ? ui_col.rx : ui_col.fg);
+			if (p->rx) {
 				char caller[64], id[32] = "";
 				bool more;
 				gfx_text_alt(p->caller, 0, caller, sizeof caller, &more);
@@ -3422,11 +3424,9 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 				}
 #endif
 				#if CONFIG_AIR
-				if (s->dual.rx == k && p->mode == v->ch.mode &&
-				    (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN)) {
+				if (s->dual.rx == k && (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN)) {
 					air_call_t ac;
-					caller[0] = 0;
-					if (air_call(v, &ac)) {
+					if (air_call(v, &ac) && v->ch.mode == p->mode && ac.src) {
 						sbuf_t b;
 						sb_init(&b, caller, sizeof caller);
 						if (ac.enc) sb_str(&b, "ENC ");
@@ -3436,9 +3436,27 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 #endif
 				if (p->mode != RADIO_MODE_DMR && p->mode != RADIO_MODE_P25 && p->mode != RADIO_MODE_NXDN)
 					caller[0] = 0;
+				if (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN) {
+					// The pane's own caller string is the fallback when the live view is on the other channel.
+					char *src = strstr(caller, "ID ");
+					if (!src) src = strstr(caller, "ID: ");
+					if (src) {
+						char *digits = src + (src[2] == ':' ? 4 : 3);
+						char *end = digits;
+						while (*end >= '0' && *end <= '9') end++;
+						if (end != digits) {
+							*end = 0;
+							memmove(caller, digits, strlen(digits)+1);
+							sbuf_t b;
+							sb_init(&b, id, sizeof id);
+							sb_str(&b, "ID: "); sb_str(&b, caller);
+							caller[0] = 0;
+						}
+					}
+				}
 				if (strcmp(caller, "Receiving") == 0 || strstr(caller, "TG ")) caller[0] = 0;
 				int yy = y + ph - L->tiny->h;
-				if (id[0] && caller[0] && ph / 2 + f->h + 2 * L->tiny->h <= ph) {
+				if (id[0] && caller[0] && name_y + f->h + 2 * L->tiny->h <= y + ph) {
 					gfx_text(L->tiny, (w - gfx_text_width(L->tiny, id))/2, yy, id, ui_col.fg);
 					yy -= L->tiny->h;
 				} else if (id[0]) {
