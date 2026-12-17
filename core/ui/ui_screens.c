@@ -2678,6 +2678,21 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 #endif
 	gfx_clear(ui_col.bg);
 	ui_draw_top(v, s, NULL, NULL);
+#ifdef RF_DM32_SIMPLE_HOME
+	if (!v->vfo && !s->entry && v->state == RS_IDLE && !v->temporary) {
+		const ui_layout_t *L = &ui_layout;
+		char fit[48], form[48];
+		int w = gfx_width();
+		int room = L->hint_y - L->strip_h;
+		gfx_text_fit(L->medium, v->zone_name, w, fit, sizeof fit);
+		gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2,
+			L->strip_h + room / 8, fit, ui_col.fg);
+		const font_t *f = large_font(v->ch.name, room / 3, form, sizeof form);
+		gfx_text_fit(f, form, w, fit, sizeof fit);
+		gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
+			L->strip_h + (room - f->h) / 2, fit, ui_col.fg);
+	} else
+#endif
 	if (s->large_text) {
 		draw_home_large(v, s);
 	} else {
