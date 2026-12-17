@@ -19,6 +19,7 @@
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
+#include "radio/beep.h"
 #include "radio/battery.h"
 #include "config.h"
 #include "app/watchdog.h"
@@ -177,6 +178,9 @@ static void ui_task(void *arg)
 	vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
 	while (board.boot_busy != NULL && board.boot_busy())
 		vTaskDelay(pdMS_TO_TICKS(SPLASH_POLL_MS));
+	#if defined(RF_DM32_SIMPLE_HOME) && CONFIG_BEEP
+	radio_req_beep(BEEP_STARTUP);
+#endif
 	while (input_next(&ev, 0))
 		;	// keys pressed during the splash are dropped
 	radio_get_view(&view);
