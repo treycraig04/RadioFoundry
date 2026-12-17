@@ -240,6 +240,18 @@ void ui_layout_init(void)
 		L->tiny = &font_5x8; L->small = &font_5x8; L->medium = f6; L->large = f8;
 	}
 
+#ifdef RF_DM32_SIMPLE_HOME
+	// Increase shared fonts on the DM32 while keeping the existing layout calculations.
+	if (h >= 150) {
+		if (L->tiny->h < f6->h) L->tiny = f6;
+		if (L->small->h < f8->h) L->small = f8;
+#if CONFIG_FONT_BIG
+		if (aa && L->small->h < font_aa_9x18.h) L->small = &font_aa_9x18;
+#endif
+		if (L->medium->h < f12->h) L->medium = f12;
+	}
+#endif
+
 #if CONFIG_LANG_ZH
 	// A CJK character is 16 px tall (core/ui/cjk_font.h), so a line that may hold Chinese needs a 16 px font, and only
 	// while the language in use is a wide one: English and Spanish keep the tighter layout in the same build. Where the
