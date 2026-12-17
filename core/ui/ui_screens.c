@@ -2747,7 +2747,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 	gfx_clear(ui_col.bg);
 	ui_draw_top(v, s, NULL, NULL);
 #ifdef RF_DM32_SIMPLE_HOME
-	if (!v->vfo && !s->entry && v->state == RS_IDLE && !v->temporary) {
+	if (!v->vfo && !s->entry && !v->temporary) {
 		const ui_layout_t *L = &ui_layout;
 		char fit[48], form[48];
 		int w = gfx_width();
@@ -2759,6 +2759,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 		gfx_text_fit(f, form, w, fit, sizeof fit);
 		gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
 			L->strip_h + (room - f->h) / 2, fit, ui_col.fg);
+		if (v->state != RS_IDLE) draw_activity(v, s);
 	} else
 #endif
 	if (s->large_text) {
@@ -3315,11 +3316,8 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	gfx_clear(ui_col.bg);
 	ui_draw_top(v, s, NULL, NULL);
 #ifdef RF_DM32_SIMPLE_HOME
-	// Simplified memory-channel standby; keep the original view for calls and VFO operation.
-	if (!s->large_text && !s->entry && v->state == RS_IDLE &&
-	    !s->dual.pane[0].vfo && !s->dual.pane[1].vfo &&
-	    !s->dual.pane[0].rx && !s->dual.pane[1].rx &&
-	    !s->dual.pane[0].busy && !s->dual.pane[1].busy) {
+	// Keep custom memory-channel layout during calls; retain VFO fallback.
+	if (!s->entry && !s->dual.pane[0].vfo && !s->dual.pane[1].vfo) {
 		int bottom = L->hint_y;
 		if (RFOUNDRY_VOLUME_B && s->volbar_b >= 0 && ui_volume_bars_y() < bottom)
 			bottom = ui_volume_bars_y();
@@ -3332,8 +3330,10 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 			bool sel = s->dual.sel == k;
 			gfx_pill(L->small, 2, y + 3, L->small->h, tag,
 				sel ? ui_col.bg : ui_col.fg, sel ? ui_col.fg : ui_col.hint_bg);
-			if (sel)
-				gfx_text(L->small, w - gfx_text_width(L->small, "PTT") - 2, y + 3, "PTT", ui_col.fg);
+			bool tx = v->state == RS_TX && sel;
+			const char *status = tx ? "TX" : p->rx ? "RX" : p->busy ? "BUSY" : sel ? "PTT" : "";
+			gfx_text(L->small, w - gfx_text_width(L->small, status) - 2, y + 3, status,
+				tx ? ui_col.tx : p->rx || p->busy ? ui_col.rx : ui_col.fg);
 			gfx_text_fit(L->medium, p->zone, w, fit, sizeof fit);
 			gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2,
 				y + ph / 3 - L->medium->h / 2, fit, ui_col.fg);
@@ -3342,7 +3342,11 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 				f = L->medium;
 			gfx_text_fit(f, p->name, w, fit, sizeof fit);
 			gfx_text(f, (w - gfx_text_width(f, fit)) / 2,
-				y + 2 * ph / 3 - f->h / 2, fit, ui_col.fg);
+				y + ph / 2, fit, tx ? ui_col.tx : p->rx ? ui_col.rx : ui_col.fg);
+			if (p->rx && ph / 2 + f->h + L->tiny->h <= ph) {
+				gfx_text_fit(L->tiny, p->caller[0] ? p->caller : "Receiving", w, fit, sizeof fit);
+				gfx_text(L->tiny, (w - gfx_text_width(L->tiny, fit)) / 2, y + ph - L->tiny->h, fit, ui_col.rx);
+			}
 		}
 		gfx_hline(0, L->strip_h + ph, w, ui_col.line);
 	} else
