@@ -952,7 +952,7 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		const font_t *mf = L->medium;
 		const font_t *df = gfx_text_width(L->small, desc) <= w - 4 ? L->small : L->tiny;
 		int gap = h >= 200 ? 8 : 4;
-		int total = bf->h + mf->h + df->h + 3 * gap;
+		int total = bf->h + mf->h + df->h + L->small->h + 5 * gap;
 		int y = (h - total) / 2;
 		gfx_text(bf, (w - gfx_text_width(bf, brand)) / 2, y, brand, ui_col.fg);
 		y += bf->h + gap;
@@ -961,6 +961,15 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		gfx_text(mf, (w - gfx_text_width(mf, model)) / 2, y, model, ui_col.fg);
 		y += mf->h + gap;
 		gfx_text(df, (w - gfx_text_width(df, desc)) / 2, y, desc, ui_col.dim);
+		y += df->h + 2 * gap;
+		const char *modes[] = { "DMR", "NXDN", "P25" };
+		const font_t *pf = L->small;
+		for (int k = 0; k < 3; k++) {
+			int cx = (2 * k + 1) * w / 6;
+			int tw = gfx_text_width(pf, modes[k]);
+			gfx_text(pf, cx - tw / 2, y, modes[k], ui_col.fg);
+			gfx_hline(cx - tw / 2, y + pf->h + 1, tw, ui_col.line);
+		}
 		return;
 	}
 #endif
