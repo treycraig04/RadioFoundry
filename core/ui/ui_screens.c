@@ -945,6 +945,25 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 	const ui_layout_t *L = &ui_layout;
 	gfx_clear(ui_col.bg);
 
+#ifdef RF_DM32_SIMPLE_HOME
+	{
+		const char *brand = "BAOFENG", *model = "DM-32", *desc = "DIGITAL TWO-WAY RADIO";
+		const font_t *bf = gfx_text_width(L->large, brand) <= w - 4 ? L->large : L->medium;
+		const font_t *mf = L->medium;
+		const font_t *df = gfx_text_width(L->small, desc) <= w - 4 ? L->small : L->tiny;
+		int gap = h >= 200 ? 8 : 4;
+		int total = bf->h + mf->h + df->h + 3 * gap;
+		int y = (h - total) / 2;
+		gfx_text(bf, (w - gfx_text_width(bf, brand)) / 2, y, brand, ui_col.fg);
+		y += bf->h + gap;
+		gfx_hline(w / 6, y, w * 2 / 3, ui_col.line);
+		y += gap;
+		gfx_text(mf, (w - gfx_text_width(mf, model)) / 2, y, model, ui_col.fg);
+		y += mf->h + gap;
+		gfx_text(df, (w - gfx_text_width(df, desc)) / 2, y, desc, ui_col.dim);
+		return;
+	}
+#endif
 	const char *word = "RadioFoundry";
 	const font_t *wf = gfx_text_width(L->large, word) <= w - 4 ? L->large :
 		gfx_text_width(L->medium, word) <= w - 4 ? L->medium : L->small;
