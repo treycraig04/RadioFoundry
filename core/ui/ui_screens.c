@@ -2738,7 +2738,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 	ui_st_dmr_off = s->dmr_off;
 	if (dmr_call_screen(v)
 #ifdef RF_DM32_SIMPLE_HOME
-	    && (v->vfo || s->entry || v->temporary || v->state != RS_RX || v->dmr.call.emergency)
+	    && (v->vfo || s->entry || v->temporary || v->state != RS_RX || v->dmr.call.emergency || v->ch.mode == RADIO_MODE_DMR)
 #endif
 	) {
 		draw_dmr_call(v, s);
@@ -2751,7 +2751,8 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 	gfx_clear(ui_col.bg);
 	ui_draw_top(v, s, NULL, NULL);
 #ifdef RF_DM32_SIMPLE_HOME
-	if (!v->vfo && !s->entry && !v->temporary) {
+	if (!v->vfo && !s->entry && !v->temporary &&
+	    !(v->ch.mode == RADIO_MODE_DMR && v->state == RS_RX)) {
 		const ui_layout_t *L = &ui_layout;
 		char fit[48], form[48];
 		int w = gfx_width();
@@ -3379,7 +3380,9 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	ui_draw_top(v, s, NULL, NULL);
 #ifdef RF_DM32_SIMPLE_HOME
 	// Keep custom memory-channel layout during calls; retain VFO fallback.
-	if (!s->entry && !s->dual.pane[0].vfo && !s->dual.pane[1].vfo) {
+	if (!s->entry && !s->dual.pane[0].vfo && !s->dual.pane[1].vfo &&
+	    !(s->dual.pane[0].rx && s->dual.pane[0].mode == RADIO_MODE_DMR) &&
+	    !(s->dual.pane[1].rx && s->dual.pane[1].mode == RADIO_MODE_DMR)) {
 		int bottom = L->hint_y;
 		if (RFOUNDRY_VOLUME_B && s->volbar_b >= 0 && ui_volume_bars_y() < bottom)
 			bottom = ui_volume_bars_y();
